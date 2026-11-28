@@ -1,6 +1,6 @@
 # Adapting Language Models in Low-Data Sentiment Classification: Few-shot, LoRA, QLoRA and Full Fine-tuning
 
-**Author:** YOUR NAME  |  **Code:** github.com/YOUR-USERNAME/peft-low-data-benchmark
+**Author:** Sumanth Thalamanchi  |  **Code:** github.com/sumanth-thalamanchi/peft-low-data-benchmark
 
 ## 1. Introduction
 
