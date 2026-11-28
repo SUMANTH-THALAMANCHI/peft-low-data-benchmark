@@ -49,7 +49,7 @@ Other few-shot settings: 0 examples = 0.920, 8 examples = 0.949.
 
 ## How to run
 
-Tested on a free Google Colab T4 GPU (Python 3.13, transformers 5.x). Gemma is a gated model: accept the license on Hugging Face and set a token.
+All experiments were run in a Google Colab notebook on a free T4 GPU (Python 3.13, transformers 5.x). The scripts in this repo were cleaned up from those notebook cells and have not been re-run as standalone scripts. Gemma is a gated model: accept the license on Hugging Face and set a token.
 
 ```bash
 pip install -r requirements.txt
