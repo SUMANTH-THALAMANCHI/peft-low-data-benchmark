@@ -1,0 +1,8 @@
+datasets
+transformers>=5.0
+accelerate
+bitsandbytes
+peft
+scikit-learn
+numpy
+torch
