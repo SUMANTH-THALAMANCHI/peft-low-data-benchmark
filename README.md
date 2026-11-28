@@ -3,6 +3,9 @@
 How well do different adaptation methods work when only 100 to 2,000 labelled examples are available?
 Task: binary sentiment classification on SST-2 (GLUE). Main model: Gemma-2-2B-it. Baselines: TF-IDF + Logistic Regression and RoBERTa-base.
 
+**Results page:**
+https://huggingface.co/spaces/sumanth01/sentiment-results
+
 ## Results (F1 on SST-2 validation set, 872 examples)
 
 | Method | 100 | 500 | 2000 |
