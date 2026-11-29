@@ -3,6 +3,8 @@
 How well do different adaptation methods work when only 100 to 2,000 labelled examples are available?
 Task: binary sentiment classification on SST-2 (GLUE). Main model: Gemma-2-2B-it. Baselines: TF-IDF + Logistic Regression and RoBERTa-base.
 
+**Extension 1:** few-shot sensitivity to example choice, see [EXTENSION.md](EXTENSION.md)
+
 **Results page:**
 https://huggingface.co/spaces/sumanth01/sentiment-results
 
@@ -27,7 +29,7 @@ Other few-shot settings: 0 examples = 0.920, 8 examples = 0.949.
 
 ## Key findings
 
-1. **Gemma few-shot is already strong** (0.949 with 4 examples). With 100 training examples, LoRA and QLoRA (0.945 on average over 3 seeds) do not clearly beat it: the gap is smaller than the seed-to-seed standard deviation.
+1. **Gemma few-shot is already strong** (0.949 with one fixed set of 4 examples; 0.936 ± 0.008 over 5 random example sets, see EXTENSION.md). With 100 training examples, LoRA and QLoRA (0.945 on average over 3 seeds) are only slightly above few-shot: the gap is about one standard deviation.
 2. **QLoRA matches LoRA in accuracy at 100 examples** while using about 49% less peak GPU memory (3.9 vs 7.7 GB), at roughly 2x training time.
 3. **RoBERTa-base needs more data**: 0.675 at 100 examples, 0.896 at 500. TF-IDF stays far below the transformer models.
 4. **Error analysis** (LoRA, 100 examples, seed 42: 43 errors out of 872): errors concentrate on mixed sentiment ("good film, but very glum"), sarcasm, very short or context-dependent lines, and negation. Some labels look debatable.
