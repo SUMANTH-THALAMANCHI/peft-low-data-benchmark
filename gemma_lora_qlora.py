@@ -3,7 +3,7 @@ Classification = compare logits of " negative" / " positive" at the last positio
 
 Usage:
   python gemma_lora_qlora.py              # LoRA + QLoRA, sizes 100/500/2000, seed 42
-  python gemma_lora_qlora.py --seeds      # 3 seeds (1,2,3) at 100 examples, mean +- std
+  python gemma_lora_qlora.py --seeds      # 3 seeds (1,2,3), mean +- std; use --n 500 or --n 2000 for other sizes
   python gemma_lora_qlora.py --errors     # print wrong predictions of LoRA (100 ex., seed 42)
 Needs env var HF_TOKEN (Gemma is a gated model)."""
 import argparse, gc, os, time
@@ -96,6 +96,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--seeds", action="store_true")
     ap.add_argument("--errors", action="store_true")
+    ap.add_argument("--n", type=int, default=100, help="training size for --seeds")
     args = ap.parse_args()
 
     if args.errors:
@@ -106,8 +107,8 @@ if __name__ == "__main__":
     elif args.seeds:
         res = {"LoRA": [], "QLoRA": []}
         for seed in [1, 2, 3]:
-            res["LoRA"].append(run_lora(100, quant=False, seed=seed)[0])
-            res["QLoRA"].append(run_lora(100, quant=True, seed=seed)[0])
+            res["LoRA"].append(run_lora(args.n, quant=False, seed=seed)[0])
+            res["QLoRA"].append(run_lora(args.n, quant=True, seed=seed)[0])
         for k, v in res.items():
             print(k, "mean:", round(float(np.mean(v)), 3), "std:", round(float(np.std(v)), 3), v)
     else:

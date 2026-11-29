@@ -1,19 +1,20 @@
 # Adapting Language Models in Low-Data Sentiment Classification: Few-shot, LoRA, QLoRA and Full Fine-tuning
 
-**Author:** Sumanth Thalamanchi  |  **Code:** github.com/sumanth-thalamanchi/peft-low-data-benchmark
+**Author:** Thalamanchi Sumanth  |  **Code:** github.com/sumanth-thalamanchi/peft-low-data-benchmark
 
 ## 1. Introduction
 
 Labelled data is often scarce. When only a few hundred examples exist, should we fine-tune a model, use a parameter-efficient method, or simply prompt a large pretrained model? We compare five approaches on SST-2 with 100, 500 and 2,000 training examples, and also measure GPU memory and training time.
 
-**Research question:** with very little labelled data, how do few-shot prompting, LoRA, QLoRA and full fine-tuning compare in accuracy and cost?
+**Research question:** with very little labelled data, how do few-shot prompting, LoRA, QLoRA and full fine-tuning compare in accuracy and cost, and how robust are such comparisons to seeds and example choice?
 
 ## 2. Setup
 
 - **Data:** SST-2 (GLUE), binary sentiment. Training subsets of 100, 500, 2,000 examples (first N of a training set shuffled with seed 42). Evaluation on the 872-example validation split, since test labels are hidden. Metric: F1 (positive class).
-- **Methods:** (1) TF-IDF (1-2 grams) + Logistic Regression; (2) RoBERTa-base full fine-tuning (5 epochs, lr 2e-5); (3) Gemma-2-2B-it few-shot with 0, 4 or 8 labelled examples in the prompt; (4) Gemma-2-2B-it with LoRA (r=8, alpha=16, q/k/v/o projections, 3 epochs, lr 2e-4); (5) the same with QLoRA (4-bit NF4).
-- **Prediction for Gemma:** the model sees a fixed instruction prompt and we compare next-token logits for " positive" and " negative". For LoRA/QLoRA these two logits are trained with cross-entropy.
-- **Hardware:** free Colab T4 GPU. Memory is peak allocated GPU memory.
+- **Methods:** (1) TF-IDF (1-2 grams) + Logistic Regression; (2) RoBERTa-base full fine-tuning (5 epochs, lr 2e-5); (3) Gemma-2-2B-it few-shot with 4 labelled examples in the prompt (also 0 and 8); (4) Gemma-2-2B-it with LoRA (r=8, alpha=16, q/k/v/o projections, 3 epochs, lr 2e-4); (5) the same with QLoRA (4-bit NF4).
+- **Prediction for Gemma:** a fixed instruction prompt; we compare next-token logits for " positive" and " negative". For LoRA/QLoRA these two logits are trained with cross-entropy.
+- **Repeats:** LoRA and QLoRA with 3 seeds (1, 2, 3) at every size; few-shot with 5 random example sets; TF-IDF and RoBERTa with one seed (42).
+- **Hardware:** free Colab and Kaggle T4 GPUs.
 
 ## 3. Results
 
@@ -21,11 +22,13 @@ Labelled data is often scarce. When only a few hundred examples exist, should we
 |---|---|---|---|
 | TF-IDF + LR | 0.672 | 0.688 | 0.742 |
 | RoBERTa-base full FT | 0.675 | 0.896 | 0.909 |
-| Gemma-2-2B few-shot (4 ex.) | 0.949 | 0.949 | 0.949 |
-| Gemma-2-2B LoRA | 0.945 ± 0.006 | 0.951* | 0.938* |
-| Gemma-2-2B QLoRA | 0.945 ± 0.005 | 0.929* | 0.937* |
+| Gemma-2-2B few-shot (4 ex., 5 random sets) | 0.936 ± 0.008 | 0.936 ± 0.008 | 0.936 ± 0.008 |
+| Gemma-2-2B LoRA (3 seeds) | 0.945 ± 0.006 | 0.931 ± 0.015 | 0.951 ± 0.004 |
+| Gemma-2-2B QLoRA (3 seeds) | 0.945 ± 0.005 | 0.944 ± 0.013 | 0.945 ± 0.010 |
 
-Mean ± std over 3 seeds at 100 examples. *Single seed (42). Few-shot: 0 examples 0.920, 8 examples 0.949.
+Mean ± population std. Few-shot uses no training data, so it is one number repeated. The original single fixed example set gave 0.949.
+
+Cost (Colab T4, seed 42):
 
 | | LoRA (100 / 500 / 2000) | QLoRA (100 / 500 / 2000) |
 |---|---|---|
@@ -33,10 +36,11 @@ Mean ± std over 3 seeds at 100 examples. *Single seed (42). Few-shot: 0 example
 | Training time | 11 / 53 / 211 s | 21 / 106 / 442 s |
 
 **Observations.**
-- Gemma few-shot with 4 examples (0.949) is already close to the best fine-tuned results. At 100 examples LoRA and QLoRA average 0.945, which is not distinguishable from few-shot given a seed standard deviation of about 0.006.
-- QLoRA and LoRA reach the same accuracy at 100 examples, but QLoRA uses about half the peak memory (3.9 vs 7.7 GB) and takes about twice as long.
-- RoBERTa-base is no better than TF-IDF at 100 examples (0.675 vs 0.672) but improves sharply by 500 examples (0.896).
-- Seed 42 gave LoRA 0.952 at 100 examples, while the 3-seed range was 0.939 to 0.954, showing that single-seed comparisons can be misleading.
+- LoRA and QLoRA reach the same accuracy within noise at all sizes; QLoRA uses roughly 30 to 50% less peak memory (Colab) and about twice the training time.
+- Gemma few-shot (mean 0.936) is a strong baseline. Fine-tuned models are within noise of it at 100 and 500 examples; LoRA at 2,000 examples has the highest mean (0.951 ± 0.004), about 0.015 above few-shot, which is suggestive but based on few runs.
+- The few-shot score depends on which 4 examples are shown (0.927 to 0.946 across sets; 0.949 for the original set).
+- Single-seed results were misleading: seed 42 suggested LoRA degrades at 2,000 examples (0.938) and beats QLoRA at 500 (0.951 vs 0.929); with 3 seeds the picture reverses (0.951 at 2,000; QLoRA 0.944 vs LoRA 0.931 at 500).
+- RoBERTa-base is no better than TF-IDF at 100 examples (0.675 vs 0.672) but improves sharply by 500 (0.896).
 
 ## 4. Error analysis
 
@@ -44,8 +48,8 @@ For LoRA (100 examples, seed 42) the model makes 43 errors out of 872 (4.9%). Re
 
 ## 5. Limitations
 
-Single seed at 500 and 2,000 examples; a small evaluation set (872); Gemma-2B and RoBERTa-base differ greatly in size, so the comparison is not controlled; possible pretraining contamination of SST-2 in Gemma; one fixed few-shot prompt and example set; error categories assigned by manual reading. Differences of about 0.01 F1 should not be treated as real.
+Few seeds (3) and example sets (5), so std estimates are rough and differences of about 0.01 F1 should not be treated as real; TF-IDF and RoBERTa are single-seed; a small evaluation set (872); Gemma-2B and RoBERTa-base differ greatly in size, so the comparison is not controlled; possible pretraining contamination of SST-2 in Gemma; one prompt template; few-shot and fine-tuning use different amounts of labelled data; the 500/2000 multi-seed runs were on Kaggle and the rest on Colab; error categories assigned by manual reading.
 
 ## 6. Conclusion
 
-In this setting, a strong instruction-tuned LLM prompted with a few examples is a very competitive baseline, and LoRA or QLoRA fine-tuning on 100 examples does not clearly beat it. QLoRA is a good choice when memory is the constraint: same accuracy as LoRA at about half the memory, with roughly 2x training time. Future work: more seeds at all sizes, a size-matched comparison, multiple few-shot prompts, and harder datasets where fine-tuning should help more.
+In this setting a prompted instruction-tuned LLM is a strong baseline, and LoRA/QLoRA fine-tuning gives at most a small gain (clearest at 2,000 examples). QLoRA matches LoRA in accuracy while using less memory but more time. The main methodological lesson is that single-seed or single-prompt comparisons can reverse once repeated: conclusions drawn from the first runs changed after adding seeds and example sets. Future work: out-of-domain evaluation, more seeds for all methods, a size-matched comparison, and multiple prompt templates.
